@@ -64,3 +64,21 @@ export function playerNextUp(b: BracketDoc, id: string, rules: Pick<RuleConfig, 
   if (group && hasKnockout && !groupRanking(b, group.id)) return { kind: 'waiting' };
   return { kind: 'done' };
 }
+
+export interface TurnAlert {
+  /** 同一場同一種提醒只響一次。 */
+  key: string;
+  kind: 'next' | 'live';
+  match: Match;
+}
+
+/** 需要發出聲音提醒的狀態：下一輪就輪到，或已經輪到上場（還沒開打）。 */
+export function turnAlert(b: BracketDoc, id: string, rules: Pick<RuleConfig, 'arenaCount' | 'minutesPerMatch'>): TurnAlert | undefined {
+  const n = playerNextUp(b, id, rules);
+  if (n.kind === 'live') {
+    const started = n.match.battles.length > 0 || n.match.manualScore;
+    return started ? undefined : { key: `${b.generatedAt}:${n.match.id}:live`, kind: 'live', match: n.match };
+  }
+  if (n.kind === 'next' && n.onDeck) return { key: `${b.generatedAt}:${n.match.id}:next`, kind: 'next', match: n.match };
+  return undefined;
+}

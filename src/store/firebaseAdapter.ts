@@ -20,7 +20,7 @@ import {
 import { EVENT_ID } from '../lib/defaults';
 import { firebaseApp, firebaseAuth, watchAuth } from '../lib/firebase';
 import type { BracketDoc, ContactDoc, EntryDoc, EventDoc, PredictionDoc } from '../types';
-import type { EventStore } from './types';
+import type { RemoteStore } from './types';
 
 function toMillis(v: unknown): number {
   if (v instanceof Timestamp) return v.toMillis();
@@ -56,7 +56,7 @@ function message(err: unknown): string {
   return e.message ?? String(err);
 }
 
-export function createFirebaseStore(): EventStore {
+export function createFirebaseStore(): RemoteStore {
   const app = firebaseApp();
   const db: Firestore = initializeFirestore(app, {
     ignoreUndefinedProperties: true,
@@ -72,7 +72,9 @@ export function createFirebaseStore(): EventStore {
     try {
       return await p;
     } catch (err) {
-      throw new Error(message(err));
+      // 不是 Firebase 的錯誤（例如 mutateBracket 的 fn 自己丟出的）原樣往外丟
+      if (err instanceof Error && !('code' in err)) throw err;
+      throw Object.assign(new Error(message(err)), { code: (err as { code?: string }).code });
     }
   };
 

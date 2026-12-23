@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useEvent } from '../providers/EventProvider';
+import { TurnAlertsProvider } from './TurnAlerts';
 import { Icon, type IconName } from './icons';
 
 const NAV: { to: string; label: string; icon: IconName }[] = [
@@ -20,7 +21,9 @@ export function PublicLayout() {
             你是主辦 → 進入後台
           </NavLink>
         )}
-        <Outlet />
+        <TurnAlertsProvider>
+          <Outlet />
+        </TurnAlertsProvider>
       </main>
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto flex max-w-2xl">

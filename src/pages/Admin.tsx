@@ -5,6 +5,7 @@ import { BracketGenerator } from '../components/admin/BracketGenerator';
 import { CheckIn } from '../components/admin/CheckIn';
 import { EntryManager } from '../components/admin/EntryManager';
 import { EventSettings } from '../components/admin/EventSettings';
+import { SyncBanner } from '../components/admin/SyncBanner';
 import { Scorer } from '../components/admin/Scorer';
 import { STATUS_LABELS } from '../lib/defaults';
 import { usePersistentState } from '../lib/hooks';
@@ -57,6 +58,7 @@ export default function Admin() {
       </header>
 
       <main className="mx-auto max-w-2xl px-4 pt-4">
+        <SyncBanner />
         {ev.status === 'draft' && tab === 'settings' && (
           <div className="mb-4 rounded-xl border border-primary/50 bg-primary/10 p-3 text-sm text-primary">
             <Icon name="checkin" className="mr-1" />

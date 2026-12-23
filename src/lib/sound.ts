@@ -58,7 +58,7 @@ function noise(a: AudioContext, opts: { at: number; dur: number; gain?: number; 
   src.start(t0);
 }
 
-export type SoundKind = FinishType | 'win' | 'achievement';
+export type SoundKind = FinishType | 'win' | 'achievement' | 'turn';
 
 export function playSound(kind: SoundKind): void {
   const a = audio();
@@ -85,6 +85,13 @@ export function playSound(kind: SoundKind): void {
     case 'win':
       [523, 659, 784].forEach((f, i) => tone(a, { at: i * 0.13, dur: 0.18, freq: f, type: 'triangle', gain: 0.22 }));
       [523, 659, 784, 1047].forEach((f) => tone(a, { at: 0.42, dur: 0.9, freq: f, type: 'triangle', gain: 0.12 }));
+      break;
+    case 'turn':
+      // 重複兩次的「叮咚」，在吵雜的客廳也聽得到
+      [0, 0.7].forEach((at) => {
+        tone(a, { at, dur: 0.3, freq: 988, type: 'triangle', gain: 0.4 });
+        tone(a, { at: at + 0.25, dur: 0.4, freq: 784, type: 'triangle', gain: 0.4 });
+      });
       break;
     case 'achievement':
       [880, 1175, 1568].forEach((f, i) => tone(a, { at: i * 0.08, dur: 0.25, freq: f, type: 'sine', gain: 0.15 }));
