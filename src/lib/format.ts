@@ -79,3 +79,8 @@ export function isInAppBrowser(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
 }
+
+/** 網站某一頁的完整網址（給 QR code 用）。 */
+export function siteUrl(route: string): string {
+  return `${window.location.origin}${import.meta.env.BASE_URL}#${route}`;
+}

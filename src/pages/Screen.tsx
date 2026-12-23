@@ -8,14 +8,15 @@ import { DrawAnimation } from '../components/fx/DrawAnimation';
 import { Icon } from '../components/icons';
 import { MetaHighlights } from '../components/MetaHighlights';
 import { PopularityBars } from '../components/Popularity';
+import { QrCode } from '../components/QrCode';
 import { FocusView } from '../components/screen/FocusView';
 import { PostMatchView } from '../components/screen/PostMatchView';
 import { Ticker, tickerItems } from '../components/screen/Ticker';
 import { computeMeta, META_MIN_BATTLES } from '../engine/meta';
 import { classifyEntries } from '../engine/registration';
 import { intermissionPages, isBattling, liveMatches, pageDuration, POST_MATCH_MS, type ScreenPage } from '../engine/screen';
-import { displayName, formatCountdown, formatDateTime } from '../lib/format';
-import { useNow, usePersistentState } from '../lib/hooks';
+import { displayName, formatCountdown, formatDateTime, siteUrl } from '../lib/format';
+import { useNow, usePersistentState, useWakeLock } from '../lib/hooks';
 import { isAudioReady, unlockAudio } from '../lib/sound';
 import { usePredictions, useReadyEvent } from '../providers/EventProvider';
 import { ResultsView } from './Results';
@@ -51,6 +52,7 @@ export default function Screen() {
   const [isFull, setIsFull] = useState(false);
   const [drawing, stopDrawing] = useTrigger(bracket?.drawAt);
   const [countingDown, stopCountdown] = useTrigger(bracket?.countdownAt);
+  const wakeLock = useWakeLock(true);
   const arena = useArenaEvents(bracket, ev.rules);
   const [soundPref, setSoundPref] = usePersistentState<'on' | 'off'>('screenSound', 'on');
   const [audioReady, setAudioReady] = useState(isAudioReady);
@@ -65,6 +67,7 @@ export default function Screen() {
 
   const extra: ScreenPage[] = [];
   if (bracket) {
+    extra.push('qr');
     if (bracket.format !== 'knockout' && bracket.groups.length > 0) extra.push('groups');
     if (bracket.matches.some((m) => m.stage === 'knockout')) extra.push('tree');
     if (ev.predictionsOpen) extra.push('predict');
@@ -114,10 +117,26 @@ export default function Screen() {
             </span>
           ))}
         </div>
+        <div className="mt-10 flex items-center gap-6 text-left">
+          <QrCode url={siteUrl('/')} className="h-48 w-48" />
+          <p className="text-3xl font-bold leading-snug">
+            手機掃一下
+            <br />
+            <span className="text-primary">看比賽資訊和名單</span>
+          </p>
+        </div>
       </div>
     );
   } else if (mode === 'post' && lastWin) {
     content = <PostMatchView bracket={bracket} matchId={lastWin.matchId} entryById={entryById} />;
+  } else if (page === 'qr') {
+    content = (
+      <div className="flex min-h-[80vh] flex-col items-center justify-center text-center">
+        <h2 className="neon-text mb-8 text-5xl font-black">用手機看對戰表</h2>
+        <QrCode url={siteUrl('/bracket')} className="h-[50vh] w-[50vh]" />
+        <p className="mt-8 text-3xl text-ink-muted">即時比分、分組積分，還可以開啟「輪到你」提醒</p>
+      </div>
+    );
   } else if (page === 'groups') {
     content = (
       <div>
@@ -152,9 +171,14 @@ export default function Screen() {
         ) : (
           <p className="text-center text-4xl text-ink-muted">還沒有人投票，快用手機投一票！</p>
         )}
-        <p className="mt-10 text-center text-3xl text-ink-muted">
-          手機打開比賽網站 → <b className="text-accent"><Icon name="crystal" className="mr-1" />猜冠軍</b>，每位選手一票，猜中有「小預言家」稱號
-        </p>
+        <div className="mt-10 flex items-center justify-center gap-6">
+          <QrCode url={siteUrl('/predict')} className="h-40 w-40 shrink-0" />
+          <p className="text-3xl text-ink-muted">
+            手機掃一下就能<b className="text-accent"><Icon name="crystal" className="mx-1" />猜冠軍</b>
+            <br />
+            每位選手一票，猜中有「小預言家」稱號
+          </p>
+        </div>
       </div>
     );
   } else if (page === 'tree') {
@@ -178,6 +202,14 @@ export default function Screen() {
 
       {/* 控制鈕放右上角，不擋跑馬燈 */}
       <div className="fixed right-3 top-3 z-40 flex gap-2 opacity-60 hover:opacity-100">
+        {wakeLock.state === 'unsupported' && (
+          <span className="rounded-full bg-raised/80 px-3 py-1.5 text-xs text-ink">請到裝置設定關閉自動鎖定</span>
+        )}
+        {wakeLock.state === 'blocked' && (
+          <button type="button" onClick={wakeLock.request} className="rounded-full bg-gold px-4 py-2 text-sm font-bold text-on">
+            點一下保持螢幕不關
+          </button>
+        )}
         {soundPref === 'on' && !audioReady ? (
           <button type="button" onClick={enableAudio} className="animate-pulse rounded-full bg-gold px-4 py-2 text-sm font-bold text-on">
             <Icon name="soundOff" className="mr-1" />

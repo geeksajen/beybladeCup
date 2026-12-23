@@ -18,7 +18,7 @@ export function isBattling(b: BracketDoc, now: number): boolean {
   return liveMatches(b).some((m) => m.battles.length > 0 || m.manualScore);
 }
 
-export type ScreenPage = 'focus' | 'groups' | 'tree' | 'predict' | 'meta';
+export type ScreenPage = 'focus' | 'qr' | 'groups' | 'tree' | 'predict' | 'meta';
 
 /** 中場休息的輪播：每看一頁其他資訊就回到目前場次（下一場是誰最重要）。 */
 export function intermissionPages(extra: ScreenPage[]): ScreenPage[] {

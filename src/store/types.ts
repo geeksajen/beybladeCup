@@ -1,11 +1,24 @@
+import type { MergeConflict } from '../engine/offline';
 import type { AuthUser, BracketDoc, ContactDoc, ContactInput, EntryDoc, EntryInput, EventDoc, PredictionDoc } from '../types';
 
 export type Unsub = () => void;
 
 export type EntryPatch = Partial<Omit<EntryDoc, 'id' | 'ownerUid' | 'createdAt' | 'updatedAt'>>;
 
-/** 所有資料存取都經過這個介面；只有 store/ 可以 import firebase/firestore。 */
-export interface EventStore {
+/** 計分的送出狀態（spec §16.1）。 */
+export interface SyncState {
+  /** 還有比分只存在這支手機上。 */
+  pending: boolean;
+  matchCount: number;
+  since?: number;
+  offline: boolean;
+  conflict?: MergeConflict;
+  /** 不是斷線造成的錯誤（例如登入過期）。 */
+  error?: string;
+}
+
+/** local／firebase 兩種 adapter 實作的部分。 */
+export interface RemoteStore {
   mode: 'local' | 'firebase';
   /** 本機模式的家庭帳號 uid；firebase 模式為 undefined。 */
   localFamilyUid?: string;
@@ -38,4 +51,12 @@ export interface EventStore {
 
   /** 讀最新版 → 套用純函式 → 寫回（firebase 模式用 transaction）。fn 回傳 null 代表刪除賽程。 */
   mutateBracket(fn: (cur: BracketDoc | null) => BracketDoc | null): Promise<BracketDoc | null>;
+}
+
+/** 所有資料存取都經過這個介面；只有 store/ 可以 import firebase/firestore。 */
+export interface EventStore extends RemoteStore {
+  /** 計分：立刻套用並存在這支手機，背景送出；斷線時保留，連線後自動補送。 */
+  scoreBracket(fn: (cur: BracketDoc) => BracketDoc, arenaCount: number): void;
+  subscribeSync(cb: (s: SyncState) => void): Unsub;
+  resolveConflict(choice: 'local' | 'server'): Promise<void>;
 }

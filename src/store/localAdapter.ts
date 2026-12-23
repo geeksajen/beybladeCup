@@ -1,7 +1,7 @@
 import { AVATAR_KEYS } from '../lib/defaults';
 import { STOCK_BEYS } from '../lib/parts';
 import type { AuthUser, BracketDoc, Combo, ContactDoc, EntryDoc, EventDoc, PredictionDoc } from '../types';
-import type { EventStore } from './types';
+import type { RemoteStore } from './types';
 
 // 同網域（geeksajen.github.io）的其他 app 共用 localStorage，key 一律加前綴
 const PREFIX = 'beybladeCup:';
@@ -78,7 +78,7 @@ const authListeners = new Set<() => void>();
 
 const delay = () => new Promise((r) => setTimeout(r, 120));
 
-export function createLocalStore(): EventStore {
+export function createLocalStore(): RemoteStore {
   return {
     mode: 'local',
     localFamilyUid: LOCAL_FAMILY_UID,
