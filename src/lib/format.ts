@@ -9,6 +9,11 @@ export function formatDateTime(ms: number): string {
   return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${WEEKDAYS[d.getDay()]}）${hh}:${mm}`;
 }
 
+export function formatDate(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+}
+
 export function formatTime(ms: number): string {
   const d = new Date(ms);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -78,6 +83,15 @@ export function roundLabel(size: number): string {
 export function isInAppBrowser(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+}
+
+export function isLineBrowser(): boolean {
+  return typeof navigator !== 'undefined' && /Line\//i.test(navigator.userAgent);
+}
+
+/** LINE 看到 openExternalBrowser=1 會改用手機的預設瀏覽器開啟（要放在 # 前面）。 */
+export function externalBrowserUrl(route: string): string {
+  return `${window.location.origin}${import.meta.env.BASE_URL}?openExternalBrowser=1#${route}`;
 }
 
 /** 網站某一頁的完整網址（給 QR code 用）。 */

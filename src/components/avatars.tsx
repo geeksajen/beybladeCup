@@ -263,6 +263,11 @@ export function avatarName(value: string | undefined): string {
   return AVATARS[avatarKey(value)].name;
 }
 
+/** 頭像的顏色名稱（成績圖卡用）。 */
+export function avatarTone(value: string | undefined): Tone {
+  return AVATARS[avatarKey(value)].tone;
+}
+
 /** 頭像徽章，大小跟著字級（約 1.2em）。 */
 export function Avatar({ value, className = '' }: { value?: string; className?: string }) {
   const a = AVATARS[avatarKey(value)];
