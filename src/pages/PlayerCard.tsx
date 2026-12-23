@@ -6,13 +6,15 @@ import { AwardTitle } from '../components/AwardTitle';
 import { Avatar } from '../components/avatars';
 import { Icon } from '../components/icons';
 import { NextUpBanner } from '../components/NextUp';
+import { ShareImageButton } from '../components/share/ShareImageButton';
+import { playerCardImage } from '../components/share/cards';
 import { Card } from '../components/ui';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { playerSummary } from '../engine/player';
 import { FINISH_LABELS, FINISH_TYPES } from '../lib/defaults';
 import { useReadyEvent } from '../providers/EventProvider';
 
-/** 選手卡：卡片風格的個人頁，可以截圖留念（只有暱稱與戰績，沒有照片）。 */
+/** 選手卡：卡片風格的個人頁，可以存成圖片分享（只有暱稱與戰績，沒有照片）。 */
 export default function PlayerCard() {
   const { id = '' } = useParams();
   const { event: ev, bracket, entryById, entriesLoaded } = useReadyEvent();
@@ -103,6 +105,14 @@ export default function PlayerCard() {
           )}
         </div>
       </div>
+
+      {bracket && s && played.length > 0 && (
+        <ShareImageButton
+          label="存成圖片，分享到 LINE"
+          fileName={`${entry.nickname}-成績圖卡.png`}
+          make={() => playerCardImage({ event: ev, bracket, entry, summary: s, achievements: achievements[id] ?? [] })}
+        />
+      )}
 
       <NextUpBanner entryId={id} />
 

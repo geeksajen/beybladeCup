@@ -6,6 +6,8 @@ import { Confetti } from '../components/fx/Confetti';
 import { Icon, type IconName } from '../components/icons';
 import { MetaHighlights } from '../components/MetaHighlights';
 import { computeMeta } from '../engine/meta';
+import { ShareImageButton } from '../components/share/ShareImageButton';
+import { resultsCardImage } from '../components/share/cards';
 import { Card } from '../components/ui';
 import { useReadyEvent } from '../providers/EventProvider';
 import type { Award, BracketDoc, EntryDoc } from '../types';
@@ -119,6 +121,12 @@ export default function Results() {
     <div className="pt-4">
       <Confetti />
       <ResultsView bracket={bracket} entryById={entryById} title={ev.title} />
+      <ShareImageButton
+        className="mt-6"
+        label="把最終排名存成圖片"
+        fileName={`${ev.title}-最終排名.png`}
+        make={() => resultsCardImage({ event: ev, bracket, entryById })}
+      />
     </div>
   );
 }
