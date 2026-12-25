@@ -1,39 +1,70 @@
 import { liveMatches, nextMatchOf } from '../../engine/screen';
-import { describeSource, displayName, matchLabel } from '../../lib/format';
+import { describeSource, displayName, matchLabel, siteUrl } from '../../lib/format';
 import type { BracketDoc, EntryDoc, Match } from '../../types';
 import { GroupTable } from '../bracket/GroupTable';
 import { LiveMatchCard, upcomingMatches } from '../bracket/LiveMatch';
 import { PlayerName } from '../avatars';
 import { Icon } from '../icons';
+import { QrCode } from '../QrCode';
 
 /**
  * 大螢幕主版面：左邊固定是目前場次（大字比分），右邊是跟這場有關的資訊
  * （這一組的積分／淘汰賽的下一關）與「下一場請準備」。
+ * 左下角固定放 QR code，家長隨時可以掃。
  */
-export function FocusView({ bracket, entryById, arenaCount }: { bracket: BracketDoc; entryById: Map<string, EntryDoc>; arenaCount: number }) {
+export function FocusView({
+  bracket,
+  entryById,
+  arenaCount,
+  predictionsOpen,
+}: {
+  bracket: BracketDoc;
+  entryById: Map<string, EntryDoc>;
+  arenaCount: number;
+  predictionsOpen: boolean;
+}) {
   const live = liveMatches(bracket);
   const notStarted = live.length > 0 && live.every((m) => m.battles.length === 0 && !m.manualScore);
+  const allDone = bracket.matches.every((m) => m.isBye || m.status === 'done');
   return (
     <div className="grid h-full grid-cols-[2fr_1fr] gap-6">
-      <div className="flex min-w-0 flex-col justify-center gap-6">
+      <div className={`flex min-w-0 flex-col justify-center gap-6 ${live.length > 1 ? '[@media(max-height:899px)]:justify-start' : ''}`}>
         {live.length === 0 ? (
           <div className="text-center">
             <Icon name="bey" className="animate-spin-slow text-9xl text-primary" />
-            <p className="mt-6 text-5xl font-black text-ink-muted">等待下一場…</p>
+            <p className="mt-6 text-5xl font-black text-ink-muted">{allDone ? '所有比賽打完了，等待頒獎！' : '等待下一場…'}</p>
           </div>
         ) : (
           <>
             {notStarted && <div className="animate-pulse text-center text-5xl font-black text-gold"><Icon name="megaphone" className="mr-3" />請選手上場準備！</div>}
             {live.map((m) => (
-              <LiveMatchCard key={m.id} match={m} entryById={entryById} size={live.length > 1 ? 'lg' : 'xl'} />
+              // 矮螢幕（iPad）縮小比分卡，才不會被底部跑馬燈蓋住
+              <div key={m.id} className={live.length > 1 ? '[@media(max-height:899px)]:[zoom:0.75]' : '[@media(max-height:899px)]:[zoom:0.8]'}>
+                <LiveMatchCard match={m} entryById={entryById} size={live.length > 1 ? 'lg' : 'xl'} />
+              </div>
             ))}
           </>
         )}
+        {/* 矮螢幕（iPad）放兩場比分就滿了，不放 QR code 以免擋到比分 */}
+        <div className={`flex justify-center gap-10 ${live.length > 1 ? '[@media(max-height:899px)]:hidden' : ''}`}>
+          <ScanHint path="/bracket" text="手機看對戰表" small={live.length > 1} />
+          {predictionsOpen && <ScanHint path="/predict" text="手機猜冠軍" small={live.length > 1} />}
+        </div>
       </div>
       <div className="flex min-w-0 flex-col gap-6">
         {live[0] && <MatchContext bracket={bracket} match={live[0]} entryById={entryById} />}
         <OnDeck bracket={bracket} entryById={entryById} arenaCount={arenaCount} />
       </div>
+    </div>
+  );
+}
+
+/** small：兩個戰鬥盤時空間較少，用小一點的 QR code。 */
+function ScanHint({ path, text, small }: { path: string; text: string; small: boolean }) {
+  return (
+    <div className="flex items-center gap-4">
+      <QrCode url={siteUrl(path)} className={`h-[9vh] w-[9vh] shrink-0 ${small ? '' : '[@media(min-height:900px)]:h-[14vh] [@media(min-height:900px)]:w-[14vh]'}`} />
+      <p className="text-2xl font-bold text-ink-muted">{text}</p>
     </div>
   );
 }

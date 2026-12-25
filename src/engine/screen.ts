@@ -18,19 +18,6 @@ export function isBattling(b: BracketDoc, now: number): boolean {
   return liveMatches(b).some((m) => m.battles.length > 0 || m.manualScore);
 }
 
-export type ScreenPage = 'focus' | 'qr' | 'groups' | 'tree' | 'predict' | 'meta';
-
-/** 中場休息的輪播：每看一頁其他資訊就回到目前場次（下一場是誰最重要）。 */
-export function intermissionPages(extra: ScreenPage[]): ScreenPage[] {
-  const pages: ScreenPage[] = [];
-  for (const p of extra) pages.push('focus', p);
-  return pages.length ? pages : ['focus'];
-}
-
-export function pageDuration(p: ScreenPage): number {
-  return p === 'focus' ? 15000 : 10000;
-}
-
 export interface RankChange {
   id: string;
   rank: number;

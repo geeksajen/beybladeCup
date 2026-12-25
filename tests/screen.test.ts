@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTDOWN_FOCUS_MS, currentStreaks, intermissionPages, isBattling, nextMatchOf, standingsChange } from '../src/engine/screen';
+import { COUNTDOWN_FOCUS_MS, currentStreaks, isBattling, nextMatchOf, standingsChange } from '../src/engine/screen';
 import { generateBracket } from '../src/engine/scheduler';
 import type { BracketDoc, Match } from '../src/types';
 
@@ -28,11 +28,6 @@ describe('screen', () => {
     expect(isBattling({ ...idle, countdownAt: 1000 }, 1000 + COUNTDOWN_FOCUS_MS + 1)).toBe(false);
     // 大螢幕時鐘比主辦手機慢幾秒也算
     expect(isBattling({ ...idle, countdownAt: 10000 }, 7000)).toBe(true);
-  });
-
-  it('中場輪播：每一頁其他資訊之間都回到目前場次', () => {
-    expect(intermissionPages(['groups', 'tree'])).toEqual(['focus', 'groups', 'focus', 'tree']);
-    expect(intermissionPages([])).toEqual(['focus']);
   });
 
   it('standingsChange：這場讓名次升降', () => {
