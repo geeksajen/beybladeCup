@@ -3,6 +3,7 @@ import { displayName } from '../../lib/format';
 import type { EntryDoc, Group } from '../../types';
 import { PlayerName } from '../avatars';
 import { Icon } from '../icons';
+import { FitToScreen } from '../screen/FitToScreen';
 
 /**
  * 抽籤動畫：名字快速輪轉後，逐一揭曉每位選手的組別。
@@ -41,43 +42,47 @@ export function DrawAnimation({
   const shown = new Set(order.slice(0, revealed).map((o) => o.id));
   const current = order[revealed];
 
+  const content = (
+    <div className={big ? 'w-[1152px]' : 'mx-auto max-w-6xl'}>
+      <h2 className={`neon-text text-center font-black ${big ? 'text-5xl' : 'text-3xl'}`}>
+        <Icon name="dice" className="mr-2 text-accent" />
+        抽籤分組
+      </h2>
+      <div className={`my-6 text-center font-black text-gold ${big ? 'h-20 text-6xl' : 'h-12 text-3xl'}`}>
+        {current ? spinName : '分組完成！'}
+      </div>
+      {groups.length > 0 && (
+        <div className={`grid gap-3 ${groups.length === 1 ? 'grid-cols-1' : groups.length === 2 ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-3'}`}>
+          {groups.map((g) => (
+            <div key={g.id} className="rounded-2xl border border-accent/50 bg-surface p-3 shadow-sm">
+              <div className={`mb-2 text-center font-black text-accent ${big ? 'text-3xl' : 'text-xl'}`}>{g.name}</div>
+              <ul className="space-y-1">
+                {g.playerIds.map((id) => (
+                  <li
+                    key={id}
+                    className={`rounded-lg px-2 py-1 text-center font-bold ${big ? 'text-2xl' : 'text-base'} ${
+                      shown.has(id) ? 'animate-pop bg-primary/20 text-primary' : 'bg-raised text-ink-subtle'
+                    }`}
+                  >
+                    {shown.has(id) ? <PlayerName entry={entryById.get(id)} /> : '？？？'}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="mt-6 text-center">
+        <button type="button" onClick={onDone} className="text-sm text-ink-muted underline">
+          略過動畫
+        </button>
+      </div>
+    </div>
+  );
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-canvas/95 p-4 backdrop-blur">
-      <div className="mx-auto max-w-6xl">
-        <h2 className={`neon-text text-center font-black ${big ? 'text-5xl' : 'text-3xl'}`}>
-          <Icon name="dice" className="mr-2 text-accent" />
-          抽籤分組
-        </h2>
-        <div className={`my-6 text-center font-black text-gold ${big ? 'h-20 text-6xl' : 'h-12 text-3xl'}`}>
-          {current ? spinName : '分組完成！'}
-        </div>
-        {groups.length > 0 && (
-          <div className={`grid gap-3 ${groups.length === 1 ? 'grid-cols-1' : groups.length === 2 ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-3'}`}>
-            {groups.map((g) => (
-              <div key={g.id} className="rounded-2xl border border-accent/50 bg-surface p-3 shadow-sm">
-                <div className={`mb-2 text-center font-black text-accent ${big ? 'text-3xl' : 'text-xl'}`}>{g.name}</div>
-                <ul className="space-y-1">
-                  {g.playerIds.map((id) => (
-                    <li
-                      key={id}
-                      className={`rounded-lg px-2 py-1 text-center font-bold ${big ? 'text-2xl' : 'text-base'} ${
-                        shown.has(id) ? 'animate-pop bg-primary/20 text-primary' : 'bg-raised text-ink-subtle'
-                      }`}
-                    >
-                      {shown.has(id) ? <PlayerName entry={entryById.get(id)} /> : '？？？'}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="mt-6 text-center">
-          <button type="button" onClick={onDone} className="text-sm text-ink-muted underline">
-            略過動畫
-          </button>
-        </div>
-      </div>
+      {/* 大螢幕沒有人捲動，整個縮放到放得下 */}
+      {big ? <FitToScreen maxScale={1.5}>{content}</FitToScreen> : content}
     </div>
   );
 }

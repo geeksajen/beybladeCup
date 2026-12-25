@@ -1,20 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArenaFxOverlay, useArenaEvents } from '../components/fx/ArenaFx';
 import { Confetti } from '../components/fx/Confetti';
 import { Countdown } from '../components/fx/Countdown';
 import { DrawAnimation } from '../components/fx/DrawAnimation';
 import { Icon } from '../components/icons';
 import { QrCode } from '../components/QrCode';
+import { FitToScreen } from '../components/screen/FitToScreen';
 import { FocusView } from '../components/screen/FocusView';
-import { PostMatchView } from '../components/screen/PostMatchView';
-import { Ticker, tickerItems } from '../components/screen/Ticker';
-import { computeMeta } from '../engine/meta';
 import { classifyEntries } from '../engine/registration';
-import { isBattling, liveMatches, POST_MATCH_MS } from '../engine/screen';
+import { liveMatches } from '../engine/screen';
 import { displayName, formatCountdown, formatDateTime, siteUrl } from '../lib/format';
 import { useNow, usePersistentState, useWakeLock } from '../lib/hooks';
 import { isAudioReady, unlockAudio } from '../lib/sound';
-import { usePredictions, useReadyEvent } from '../providers/EventProvider';
+import { useReadyEvent } from '../providers/EventProvider';
 import { ResultsView } from './Results';
 import { PlayerName } from '../components/avatars';
 
@@ -34,11 +32,45 @@ function useTrigger(value: number | undefined): [boolean, () => void] {
   return [active, () => setActive(false)];
 }
 
+/** 控制鈕在最後一次操作後多久隱藏。 */
+const CONTROLS_MS = 6000;
+
+/** 剛開啟頁面或剛操作過（點螢幕、動滑鼠）時為 true。 */
+function useRecentActivity(ms: number): boolean {
+  const [active, setActive] = useState(true);
+  useEffect(() => {
+    let t = setTimeout(() => setActive(false), ms);
+    const wake = () => {
+      setActive(true);
+      clearTimeout(t);
+      t = setTimeout(() => setActive(false), ms);
+    };
+    window.addEventListener('pointerdown', wake);
+    window.addEventListener('pointermove', wake);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('pointerdown', wake);
+      window.removeEventListener('pointermove', wake);
+    };
+  }, [ms]);
+  return active;
+}
+
+/** 全螢幕；手機（Android）順便鎖定橫向，投影到電視才會滿版。不支援鎖定的裝置會略過。 */
+async function enterFullscreen(): Promise<void> {
+  try {
+    await document.documentElement.requestFullscreen();
+    await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+  } catch {
+    /* 瀏覽器不支援或拒絕 */
+  }
+}
+
 /**
- * 大螢幕固定顯示目前比賽狀態（主版面），不輪播。
- * 只有一場剛結束時短暫顯示積分更新／晉級畫面，下一場開打就立刻切回來。
+ * 大螢幕只顯示目前對戰，不輪播；終結技、勝利等特效播完就回到對戰。
+ * 賽前顯示活動資訊，公布結果後顯示頒獎。
  */
-type Mode = 'pre' | 'results' | 'focus' | 'post';
+type Mode = 'pre' | 'results' | 'focus';
 
 export default function Screen() {
   const { event: ev, bracket, entries, entryById } = useReadyEvent();
@@ -51,13 +83,8 @@ export default function Screen() {
   const [soundPref, setSoundPref] = usePersistentState<'on' | 'off'>('screenSound', 'on');
   const [audioReady, setAudioReady] = useState(isAudioReady);
   const enableAudio = () => void unlockAudio().then(setAudioReady);
-  const preds = usePredictions(!!ev.predictionsOpen);
-  const meta = useMemo(() => (bracket ? computeMeta(bracket) : undefined), [bracket]);
 
-  const lastWin = arena.lastWin;
-  const postMatch = bracket && lastWin && now - lastWin.at < POST_MATCH_MS && bracket.matches.some((m) => m.id === lastWin.matchId && m.status === 'done');
-  const mode: Mode =
-    ev.status === 'finished' && bracket?.awards ? 'results' : !bracket ? 'pre' : postMatch && !isBattling(bracket, now) ? 'post' : 'focus';
+  const mode: Mode = ev.status === 'finished' && bracket?.awards ? 'results' : bracket ? 'focus' : 'pre';
 
   useEffect(() => {
     const onChange = () => setIsFull(!!document.fullscreenElement);
@@ -66,20 +93,21 @@ export default function Screen() {
   }, []);
 
   const firstLive = bracket ? liveMatches(bracket)[0] : undefined;
-  const showTicker = !!bracket && mode === 'focus';
+  // 控制鈕平常隱藏，不佔畫面；點一下螢幕（或動滑鼠）會再出現
+  const needsTap = (soundPref === 'on' && !audioReady) || wakeLock.state === 'blocked';
+  const showControls = useRecentActivity(CONTROLS_MS) || needsTap;
 
   let content;
   if (mode === 'results' && bracket) {
     content = (
-      <>
-        <Confetti count={140} />
+      <div className="w-[1200px]">
         <ResultsView bracket={bracket} entryById={entryById} title={ev.title} big />
-      </>
+      </div>
     );
   } else if (mode === 'pre' || !bracket) {
     const c = classifyEntries(entries, ev.capacity, ev.waitlistCapacity);
     content = (
-      <div className="flex min-h-[80vh] flex-col items-center justify-center text-center">
+      <div className="flex w-[1200px] flex-col items-center text-center portrait:w-[800px]">
         <Icon name="bey" className="animate-spin-slow text-9xl text-primary" />
         <h1 className="neon-text mt-6 text-7xl font-black">{ev.title}</h1>
         <p className="mt-4 text-3xl text-ink">{formatDateTime(ev.startAt)}</p>
@@ -101,34 +129,28 @@ export default function Screen() {
         </div>
       </div>
     );
-  } else if (mode === 'post' && lastWin) {
-    content = <PostMatchView bracket={bracket} matchId={lastWin.matchId} entryById={entryById} />;
   } else {
-    content = (
-      <div className="h-[calc(100dvh-9rem)]">
-        <FocusView bracket={bracket} entryById={entryById} arenaCount={ev.rules.arenaCount} predictionsOpen={!!ev.predictionsOpen} />
-      </div>
-    );
+    content = <FocusView bracket={bracket} entryById={entryById} predictionsOpen={!!ev.predictionsOpen} />;
   }
 
   return (
-    <div className={`arena-bg min-h-dvh cursor-default p-6 md:p-10 ${showTicker ? 'pb-24' : ''}`}>
-      {content}
+    <div className="arena-bg fixed inset-0 flex cursor-default flex-col gap-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]">
+      {mode === 'results' && <Confetti count={140} />}
 
-      {/* 控制鈕放右上角，不擋跑馬燈 */}
-      <div className="fixed right-3 top-3 z-40 flex gap-2 opacity-60 hover:opacity-100">
+      {/* 控制鈕自己佔一列，不會蓋到比賽內容 */}
+      <div className={`z-40 shrink-0 justify-end gap-2 whitespace-nowrap ${showControls ? 'flex' : 'hidden'}`}>
         {wakeLock.state === 'unsupported' && (
           <span className="rounded-full bg-raised/80 px-3 py-1.5 text-xs text-ink">請到裝置設定關閉自動鎖定</span>
         )}
         {wakeLock.state === 'blocked' && (
-          <button type="button" onClick={wakeLock.request} className="rounded-full bg-gold px-4 py-2 text-sm font-bold text-on">
-            點一下保持螢幕不關
+          <button type="button" onClick={wakeLock.request} className="rounded-full bg-gold px-3 py-1.5 text-xs font-bold text-on">
+            保持螢幕不關
           </button>
         )}
         {soundPref === 'on' && !audioReady ? (
-          <button type="button" onClick={enableAudio} className="animate-pulse rounded-full bg-gold px-4 py-2 text-sm font-bold text-on">
+          <button type="button" onClick={enableAudio} className="animate-pulse rounded-full bg-gold px-3 py-1.5 text-xs font-bold text-on">
             <Icon name="soundOff" className="mr-1" />
-            點一下開啟音效
+            開啟音效
           </button>
         ) : (
           <button
@@ -150,12 +172,12 @@ export default function Screen() {
             )}
           </button>
         )}
-        {!isFull && (
+        {!isFull && document.fullscreenEnabled && (
           <button
             type="button"
             onClick={() => {
               if (soundPref === 'on') enableAudio();
-              void document.documentElement.requestFullscreen?.().catch(() => undefined);
+              void enterFullscreen();
             }}
             className="rounded-full bg-raised/80 px-3 py-1.5 text-xs text-ink"
           >
@@ -165,9 +187,9 @@ export default function Screen() {
         )}
       </div>
 
-      {showTicker && bracket && (
-        <Ticker items={tickerItems({ bracket, ev, entryById, preds, meta, recentAchievements: arena.recentAchievements, now })} />
-      )}
+      <div className="min-h-0 flex-1">
+        <FitToScreen key={mode}>{content}</FitToScreen>
+      </div>
 
       {drawing && bracket && (
         <DrawAnimation

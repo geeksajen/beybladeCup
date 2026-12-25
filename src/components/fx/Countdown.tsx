@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FitToScreen } from '../screen/FitToScreen';
 
 const STEPS = ['3', '2', '1', 'Go Shoot!'];
 
@@ -18,14 +19,18 @@ export function Countdown({ onDone, title }: { onDone: () => void; title?: strin
   if (step >= STEPS.length) return null;
   const last = step === STEPS.length - 1;
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas/90 backdrop-blur">
-      {title && <div className="mb-6 px-4 text-center text-2xl font-bold text-ink md:text-4xl">{title}</div>}
-      <div
-        key={step}
-        className={`animate-pop font-display neon-text ${last ? 'text-6xl text-accent md:text-9xl' : 'text-[10rem] text-primary md:text-[16rem]'}`}
-      >
-        {STEPS[step]}
-      </div>
+    <div className="fixed inset-0 z-50 bg-canvas/90 p-3 backdrop-blur">
+      <FitToScreen maxScale={1}>
+        <div className="flex flex-col items-center">
+          {title && <div className="mb-6 px-4 text-center text-2xl font-bold text-ink md:text-4xl">{title}</div>}
+          <div
+            key={step}
+            className={`animate-pop font-display neon-text ${last ? 'text-6xl text-accent md:text-9xl' : 'text-[10rem] text-primary md:text-[16rem]'}`}
+          >
+            {STEPS[step]}
+          </div>
+        </div>
+      </FitToScreen>
     </div>
   );
 }
