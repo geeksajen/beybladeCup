@@ -1,20 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { GroupTable } from '../components/bracket/GroupTable';
-import { KnockoutTree } from '../components/bracket/KnockoutTree';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArenaFxOverlay, useArenaEvents } from '../components/fx/ArenaFx';
 import { Confetti } from '../components/fx/Confetti';
 import { Countdown } from '../components/fx/Countdown';
 import { DrawAnimation } from '../components/fx/DrawAnimation';
 import { Icon } from '../components/icons';
-import { MetaHighlights } from '../components/MetaHighlights';
-import { PopularityBars } from '../components/Popularity';
 import { QrCode } from '../components/QrCode';
 import { FocusView } from '../components/screen/FocusView';
 import { PostMatchView } from '../components/screen/PostMatchView';
 import { Ticker, tickerItems } from '../components/screen/Ticker';
-import { computeMeta, META_MIN_BATTLES } from '../engine/meta';
+import { computeMeta } from '../engine/meta';
 import { classifyEntries } from '../engine/registration';
-import { intermissionPages, isBattling, liveMatches, pageDuration, POST_MATCH_MS, type ScreenPage } from '../engine/screen';
+import { isBattling, liveMatches, POST_MATCH_MS } from '../engine/screen';
 import { displayName, formatCountdown, formatDateTime, siteUrl } from '../lib/format';
 import { useNow, usePersistentState, useWakeLock } from '../lib/hooks';
 import { isAudioReady, unlockAudio } from '../lib/sound';
@@ -39,12 +35,10 @@ function useTrigger(value: number | undefined): [boolean, () => void] {
 }
 
 /**
- * 大螢幕依比賽節奏切換（不是固定時間輪播）：
- * - 對打中（有局數、或剛按倒數）→ 鎖定目前場次的主版面
- * - 一場剛結束 → 積分更新／晉級畫面
- * - 中場（下一場還沒開打）→ 目前場次與其他資訊交替輪播
+ * 大螢幕固定顯示目前比賽狀態（主版面），不輪播。
+ * 只有一場剛結束時短暫顯示積分更新／晉級畫面，下一場開打就立刻切回來。
  */
-type Mode = 'pre' | 'results' | 'focus' | 'post' | 'intermission';
+type Mode = 'pre' | 'results' | 'focus' | 'post';
 
 export default function Screen() {
   const { event: ev, bracket, entries, entryById } = useReadyEvent();
@@ -63,27 +57,7 @@ export default function Screen() {
   const lastWin = arena.lastWin;
   const postMatch = bracket && lastWin && now - lastWin.at < POST_MATCH_MS && bracket.matches.some((m) => m.id === lastWin.matchId && m.status === 'done');
   const mode: Mode =
-    ev.status === 'finished' && bracket?.awards ? 'results' : !bracket ? 'pre' : isBattling(bracket, now) ? 'focus' : postMatch ? 'post' : 'intermission';
-
-  const extra: ScreenPage[] = [];
-  if (bracket) {
-    extra.push('qr');
-    if (bracket.format !== 'knockout' && bracket.groups.length > 0) extra.push('groups');
-    if (bracket.matches.some((m) => m.stage === 'knockout')) extra.push('tree');
-    if (ev.predictionsOpen) extra.push('predict');
-    if (meta && meta.battles >= META_MIN_BATTLES) extra.push('meta');
-  }
-  const pages = intermissionPages(extra);
-
-  // 中場輪播：每次進入中場都從「目前場次」開始
-  const [rot, setRot] = useState({ idx: 0, since: Date.now() });
-  useEffect(() => {
-    if (mode === 'intermission') setRot({ idx: 0, since: Date.now() });
-  }, [mode]);
-  const page: ScreenPage = mode === 'intermission' ? pages[rot.idx % pages.length] : 'focus';
-  useEffect(() => {
-    if (mode === 'intermission' && now - rot.since >= pageDuration(page)) setRot({ idx: rot.idx + 1, since: now });
-  }, [mode, now, rot, page]);
+    ev.status === 'finished' && bracket?.awards ? 'results' : !bracket ? 'pre' : postMatch && !isBattling(bracket, now) ? 'post' : 'focus';
 
   useEffect(() => {
     const onChange = () => setIsFull(!!document.fullscreenElement);
@@ -92,7 +66,7 @@ export default function Screen() {
   }, []);
 
   const firstLive = bracket ? liveMatches(bracket)[0] : undefined;
-  const showTicker = !!bracket && (mode === 'focus' || (mode === 'intermission' && page === 'focus'));
+  const showTicker = !!bracket && mode === 'focus';
 
   let content;
   if (mode === 'results' && bracket) {
@@ -129,69 +103,10 @@ export default function Screen() {
     );
   } else if (mode === 'post' && lastWin) {
     content = <PostMatchView bracket={bracket} matchId={lastWin.matchId} entryById={entryById} />;
-  } else if (page === 'qr') {
-    content = (
-      <div className="flex min-h-[80vh] flex-col items-center justify-center text-center">
-        <h2 className="neon-text mb-8 text-5xl font-black">用手機看對戰表</h2>
-        <QrCode url={siteUrl('/bracket')} className="h-[50vh] w-[50vh]" />
-        <p className="mt-8 text-3xl text-ink-muted">即時比分、分組積分，還可以開啟「輪到你」提醒</p>
-      </div>
-    );
-  } else if (page === 'groups') {
-    content = (
-      <div>
-        <ScreenTitle>{bracket.format === 'roundRobin' ? '積分表' : '分組積分'}</ScreenTitle>
-        <div className={`grid gap-4 ${bracket.groups.length === 1 ? 'mx-auto max-w-4xl grid-cols-1' : bracket.groups.length <= 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-          {bracket.groups.map((g) => (
-            <GroupTable key={g.id} bracket={bracket} group={g} entryById={entryById} big={bracket.groups.length <= 4} />
-          ))}
-        </div>
-      </div>
-    );
-  } else if (page === 'meta' && meta) {
-    content = (
-      <div className="mx-auto max-w-6xl">
-        <ScreenTitle>
-          <Icon name="chart" className="mr-3 text-primary" />
-          Meta 強勢榜
-        </ScreenTitle>
-        <MetaHighlights meta={meta} entryById={entryById} big />
-        <p className="mt-6 text-center text-2xl text-ink-muted">共 {meta.battles} 局的統計・手機打開「對戰表 → Meta 強勢榜」看完整排行</p>
-      </div>
-    );
-  } else if (page === 'predict') {
-    content = (
-      <div className="mx-auto max-w-5xl">
-        <ScreenTitle>
-          <Icon name="crystal" className="mr-3 text-xtreme" />
-          猜冠軍人氣榜
-        </ScreenTitle>
-        {preds.length > 0 ? (
-          <PopularityBars preds={preds} playerIds={bracket.playerIds} entryById={entryById} limit={8} big />
-        ) : (
-          <p className="text-center text-4xl text-ink-muted">還沒有人投票，快用手機投一票！</p>
-        )}
-        <div className="mt-10 flex items-center justify-center gap-6">
-          <QrCode url={siteUrl('/predict')} className="h-40 w-40 shrink-0" />
-          <p className="text-3xl text-ink-muted">
-            手機掃一下就能<b className="text-accent"><Icon name="crystal" className="mx-1" />猜冠軍</b>
-            <br />
-            每位選手一票，猜中有「小預言家」稱號
-          </p>
-        </div>
-      </div>
-    );
-  } else if (page === 'tree') {
-    content = (
-      <div>
-        <ScreenTitle>淘汰賽</ScreenTitle>
-        <KnockoutTree bracket={bracket} entryById={entryById} big />
-      </div>
-    );
   } else {
     content = (
       <div className="h-[calc(100dvh-9rem)]">
-        <FocusView bracket={bracket} entryById={entryById} arenaCount={ev.rules.arenaCount} />
+        <FocusView bracket={bracket} entryById={entryById} arenaCount={ev.rules.arenaCount} predictionsOpen={!!ev.predictionsOpen} />
       </div>
     );
   }
@@ -250,14 +165,6 @@ export default function Screen() {
         )}
       </div>
 
-      {mode === 'intermission' && pages.length > 1 && (
-        <div className={`fixed left-1/2 flex -translate-x-1/2 gap-2 ${showTicker ? 'bottom-20' : 'bottom-4'}`}>
-          {pages.map((_, i) => (
-            <span key={i} className={`h-2 rounded-full ${i === rot.idx % pages.length ? 'w-8 bg-primary' : 'w-4 bg-line'}`} />
-          ))}
-        </div>
-      )}
-
       {showTicker && bracket && (
         <Ticker items={tickerItems({ bracket, ev, entryById, preds, meta, recentAchievements: arena.recentAchievements, now })} />
       )}
@@ -281,8 +188,4 @@ export default function Screen() {
       )}
     </div>
   );
-}
-
-function ScreenTitle({ children }: { children: ReactNode }) {
-  return <h2 className="neon-text mb-6 text-center text-5xl font-black">{children}</h2>;
 }
