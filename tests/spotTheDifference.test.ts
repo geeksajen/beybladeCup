@@ -20,6 +20,10 @@ const { SCENES, drawScene } = (await import(/* @vite-ignore */ file)) as {
   drawScene: (scene: Scene, changed?: Set<string>) => string;
 };
 
+it('關卡 id 不重複（星星紀錄用 id 存）', () => {
+  expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length);
+});
+
 describe.each(SCENES)('找不同：$name', (scene) => {
   it('不同處夠多，挑戰模式也有得換', () => {
     expect(scene.diffs.length).toBeGreaterThanOrEqual(10);
@@ -28,6 +32,7 @@ describe.each(SCENES)('找不同：$name', (scene) => {
 
   it('每個不同處都真的會改到圖', () => {
     const original = drawScene(scene);
+    expect(original).not.toMatch(/undefined|NaN/);
     for (const d of scene.diffs) {
       expect(drawScene(scene, new Set([d.id])), d.id).not.toBe(original);
     }
