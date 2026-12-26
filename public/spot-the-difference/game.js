@@ -1,7 +1,6 @@
-import { SCENES, drawScene } from './scenes.js';
+import { GROUPS, SCENES, drawScene } from './scenes.js';
 
 const HINTS = 3;
-const BACKDROPS = { arena: '#B9A6FF', sea: '#9ADCF5', space: '#8E84D6', farm: '#BDEB8F', party: '#FFC2D0', dino: '#FFC98A' };
 const $ = (id) => document.getElementById(id);
 const pics = [...document.querySelectorAll('.pic')];
 
@@ -64,10 +63,32 @@ function showMenu() {
   round = null;
   $('game').hidden = true;
   $('menu').hidden = false;
+  drawStars();
+  if (lastScene) document.querySelector(`[data-scene="${lastScene}"]`).scrollIntoView({ block: 'center' });
+}
+
+function drawStars() {
   document.querySelectorAll('[data-count]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.count) === save.count)));
-  $('cards').innerHTML = SCENES.map((s) => {
-    const n = save.stars[`${s.id}-${save.count}`] || 0;
-    return `<button type="button" class="card" data-scene="${s.id}"><svg viewBox="0 0 400 300" aria-hidden="true">${drawScene(s)}</svg><div>${s.name}<span class="stars" role="img" aria-label="${n} 顆星">${starRow(n)}</span></div></button>`;
+  const starsOf = (s) => save.stars[`${s.id}-${save.count}`] || 0;
+  SCENES.forEach((s) => {
+    const el = document.querySelector(`[data-scene="${s.id}"] .stars`);
+    el.innerHTML = starRow(starsOf(s));
+    el.setAttribute('aria-label', `${starsOf(s)} 顆星`);
+  });
+  GROUPS.forEach((g, i) => {
+    $(`done${i}`).textContent = `完成 ${g.scenes.filter(starsOf).length} / ${g.scenes.length}`;
+  });
+}
+
+// 縮圖只在一開始畫一次，之後只更新星星
+function buildMenu() {
+  $('jump').innerHTML = GROUPS.map((g, i) => `<button type="button" class="btn" data-group="${i}">${g.name}</button>`).join('');
+  $('cards').innerHTML = GROUPS.map((g, i) => {
+    const cards = g.scenes.map(
+      (s) =>
+        `<button type="button" class="card" data-scene="${s.id}"><svg viewBox="0 0 400 300" aria-hidden="true">${drawScene(s)}</svg><div>${s.name}<span class="stars" role="img"></span></div></button>`,
+    );
+    return `<section class="group" id="group${i}"><h2>${g.name}<small id="done${i}"></small></h2><div class="cards">${cards.join('')}</div></section>`;
   }).join('');
 }
 
@@ -75,6 +96,7 @@ function showMenu() {
 
 let round = null;
 const lastUsed = {};
+let lastScene = null; // 回到選圖時捲到剛剛玩的那一張
 
 function shuffle(list) {
   const a = [...list];
@@ -91,6 +113,7 @@ function start(scene) {
   const picked = shuffle(scene.diffs)
     .sort((a, b) => used.includes(a.id) - used.includes(b.id))
     .slice(0, save.count);
+  lastScene = scene.id;
   lastUsed[scene.id] = picked.map((x) => x.id);
 
   // 每個不同隨機改在其中一張圖
@@ -103,7 +126,7 @@ function start(scene) {
   });
   $('menu').hidden = true;
   $('game').hidden = false;
-  $('game').style.setProperty('--scene', BACKDROPS[scene.id]);
+  $('game').style.setProperty('--scene', scene.bg);
   $('say').innerHTML = '';
   scrollTo(0, 0);
   updateBar();
@@ -138,7 +161,11 @@ function tap(e) {
   // 小螢幕上點擊範圍至少 22px，手指才點得到
   const least = 22 * (400 / pic.clientWidth);
   const distance = (x) => Math.hypot(x.x - point.x, x.y - point.y);
-  const hit = round.picked.filter((x) => distance(x) <= Math.max(x.r, least)).sort((a, b) => distance(a) - distance(b))[0];
+  // 範圍重疊時，還沒找到的優先
+  const isFound = (x) => round.found.has(x.id);
+  const hit = round.picked
+    .filter((x) => distance(x) <= Math.max(x.r, least))
+    .sort((a, b) => isFound(a) - isFound(b) || distance(a) - distance(b))[0];
 
   if (!hit) {
     round.misses++;
@@ -225,9 +252,13 @@ document.querySelectorAll('[data-count]').forEach((b) => {
   b.onclick = () => {
     save.count = Number(b.dataset.count);
     persist();
-    showMenu();
+    drawStars();
   };
 });
+$('jump').onclick = (e) => {
+  const b = e.target.closest('[data-group]');
+  if (b) $(`group${b.dataset.group}`).scrollIntoView();
+};
 $('next').onclick = () => {
   $('win').close();
   start(SCENES[(SCENES.indexOf(round.scene) + 1) % SCENES.length]);
@@ -250,4 +281,5 @@ setInterval(() => {
 }, 1000);
 
 drawMute();
+buildMenu();
 showMenu();

@@ -1,43 +1,15 @@
+// 前 6 張圖，以及所有關卡的分類。
 // 每個關卡是一個 draw(d) 函式，回傳 400x300 的 SVG 內容。
-// d(id, 原圖, 改過的) 會依照這張圖要不要改這個地方，回傳其中一個。
+// d(id, 原圖, 改過的) 會依照這張圖要不要改這個地方，回傳其中一個；不給第三個參數就是「不見了」。
 // diffs 列出可以改的地方：點擊範圍的中心 x, y 與半徑 r。每局從中隨機挑幾個。
 // 新增關卡時跑 npm test，會檢查每個 diff 都真的有改到圖、點擊範圍也不會重疊。
 
-const INK = '#1D2B53';
-
-const fill = (color, body) => `<g stroke="none" fill="${color}">${body}</g>`;
-const circle = (x, y, r, color) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
-const ellipse = (x, y, rx, ry, color) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${color}"/>`;
-const rect = (x, y, w, h, color, rx = 0) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${color}"/>`;
-const path = (d, color = 'none') => `<path d="${d}" fill="${color}"/>`;
-const line = (d, color = INK, width = 3) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
-const at = (x, y, body, extra = '') => `<g transform="translate(${x} ${y}) ${extra}">${body}</g>`;
-const dot = (x, y, r = 3) => fill(INK, circle(x, y, r, INK));
-
-function star(x, y, r, color, inner = 0.5) {
-  const pts = [];
-  for (let i = 0; i < 10; i++) {
-    const a = (Math.PI / 5) * i - Math.PI / 2;
-    const k = i % 2 ? r * inner : r;
-    pts.push(`${(x + k * Math.cos(a)).toFixed(1)},${(y + k * Math.sin(a)).toFixed(1)}`);
-  }
-  return `<polygon points="${pts.join(' ')}" fill="${color}"/>`;
-}
-
-const heart = (x, y, color) =>
-  at(x, y, path('M0 9C-14 0-9-10 0-3 9-10 14 0 0 9Z', color));
-
-// 兩隻眼睛、微笑、腮紅
-const face = (x, y, gap = 9, mouth = 'M-5 6Q0 12 5 6') =>
-  at(
-    x,
-    y,
-    dot(-gap, 0) + dot(gap, 0) + line(mouth) + fill('#FF8FA3', circle(-gap - 5, 7, 3.5, '#FF8FA3') + circle(gap + 5, 7, 3.5, '#FF8FA3')),
-  );
-
-const cloud = (x, y, s = 1) =>
-  at(x, y, path('M-30 12a12 12 0 0 1 2-24 18 18 0 0 1 33-6 14 14 0 0 1 20 10 10 10 0 0 1 1 20Z', '#fff'), `scale(${s})`);
+import { INK, D, fill, circle, ellipse, rect, path, line, at, dot, star, heart, face, cloud } from './art.js';
+import { ADVENTURE } from './adventure.js';
+import { ANIMALS } from './animals.js';
+import { DAILY } from './daily.js';
+import { OUTING } from './outing.js';
+import { FESTIVAL } from './festival.js';
 
 /* ---------- 1. 陀螺競技場 ---------- */
 
@@ -421,11 +393,10 @@ function dino(d) {
   );
 }
 
-const D = (id, x, y, r, name) => ({ id, x, y, r, name });
-
-export const SCENES = [
+const BASICS = [
   {
     id: 'arena',
+    bg: '#B9A6FF',
     name: '陀螺競技場',
     draw: arena,
     diffs: [
@@ -443,6 +414,7 @@ export const SCENES = [
   },
   {
     id: 'sea',
+    bg: '#9ADCF5',
     name: '海底世界',
     draw: sea,
     diffs: [
@@ -460,6 +432,7 @@ export const SCENES = [
   },
   {
     id: 'space',
+    bg: '#8E84D6',
     name: '太空冒險',
     draw: space,
     diffs: [
@@ -479,6 +452,7 @@ export const SCENES = [
   },
   {
     id: 'farm',
+    bg: '#BDEB8F',
     name: '快樂農場',
     draw: farm,
     diffs: [
@@ -498,6 +472,7 @@ export const SCENES = [
   },
   {
     id: 'party',
+    bg: '#FFC2D0',
     name: '生日派對',
     draw: party,
     diffs: [
@@ -516,6 +491,7 @@ export const SCENES = [
   },
   {
     id: 'dino',
+    bg: '#FFC98A',
     name: '恐龍樂園',
     draw: dino,
     diffs: [
@@ -535,8 +511,20 @@ export const SCENES = [
   },
 ];
 
+const basic = (id) => BASICS.find((s) => s.id === id);
+
+/** 選圖畫面的分類，也是「下一張圖」的順序 */
+export const GROUPS = [
+  { name: '冒險世界', scenes: [basic('arena'), basic('space'), basic('dino'), ...ADVENTURE] },
+  { name: '動物朋友', scenes: [basic('sea'), basic('farm'), ...ANIMALS] },
+  { name: '生活日常', scenes: DAILY },
+  { name: '出去玩', scenes: OUTING },
+  { name: '節慶與美食', scenes: [basic('party'), ...FESTIVAL] },
+];
+export const SCENES = GROUPS.flatMap((g) => g.scenes);
+
 /** 畫出一張圖；changed 是這張圖裡要改掉的 diff id。 */
 export function drawScene(scene, changed = new Set()) {
-  const d = (id, original, altered) => (changed.has(id) ? altered : original);
+  const d = (id, original, altered = '') => (changed.has(id) ? altered : original);
   return `<g stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${scene.draw(d)}</g>`;
 }
