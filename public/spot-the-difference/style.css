@@ -1,0 +1,484 @@
+:root {
+  --ink: #1d2b53;
+  --sun: #ffd23f;
+  --red: #ff5d5d;
+  --green: #3ddc97;
+  --line: 3px solid var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  background: var(--sun);
+  color: var(--ink);
+  font-family: Huninn, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 4px solid #3d8bff;
+  outline-offset: 3px;
+}
+
+/* ---------- 選圖 ---------- */
+
+.menu {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: max(28px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.hero {
+  text-align: center;
+}
+
+h1 {
+  font-size: clamp(42px, 12vw, 80px);
+  line-height: 1.15;
+  font-weight: 400;
+}
+
+.levels {
+  display: inline-flex;
+  margin: 18px 0 26px;
+  border: var(--line);
+  border-radius: 18px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.levels button {
+  min-height: 56px;
+  padding: 6px 24px;
+  border: 0;
+  background: none;
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.levels button + button {
+  border-left: var(--line);
+}
+
+.levels button:focus-visible {
+  outline-offset: -6px;
+}
+
+.levels span {
+  display: block;
+  font-size: 15px;
+}
+
+.levels [aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 18px;
+}
+
+.card {
+  padding: 0;
+  border: var(--line);
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+  text-align: left;
+  transition: transform 0.15s;
+}
+
+.card > svg {
+  display: block;
+  width: 100%;
+  border-bottom: var(--line);
+}
+
+.card div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  font-size: 21px;
+}
+
+.card:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-4px);
+  }
+}
+
+.stars {
+  display: flex;
+  gap: 2px;
+}
+
+.stars svg {
+  width: 24px;
+  height: 24px;
+}
+
+.stars path,
+.win-stars path {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.stars .on path,
+.win-stars .on path {
+  fill: var(--sun);
+}
+
+/* ---------- 遊戲 ---------- */
+
+.game {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  background: var(--scene, var(--sun));
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  min-height: 48px;
+  padding: 6px 14px;
+  border: var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.btn:active {
+  transform: translateY(2px);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btn svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon {
+  flex: none;
+  width: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.hint {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hint b {
+  font-weight: 400;
+}
+
+.slots {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.slots i {
+  width: 20px;
+  height: 20px;
+  border: var(--line);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.slots i.on {
+  background: var(--green);
+  animation: pop 0.35s;
+}
+
+.clock {
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 窄螢幕：進度圓點自己一排 */
+@media (max-width: 520px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+
+  .slots {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .clock {
+    margin-right: auto;
+  }
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+/* 兩張圖上下疊或左右排，取能畫得比較大的那一種 */
+.pair {
+  --w: min(100cqw, (100cqh - 10px) * 2 / 3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+}
+
+@container (min-aspect-ratio: 4/3) {
+  .pair {
+    --w: min((100cqw - 10px) / 2, 100cqh * 4 / 3);
+    flex-direction: row;
+  }
+}
+
+.pic {
+  flex: none;
+  width: var(--w);
+  height: calc(var(--w) * 0.75);
+  border: var(--line);
+  border-radius: 16px;
+  background: #fff;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+.say {
+  min-height: 27px;
+  text-align: center;
+}
+
+.say span {
+  display: inline-block;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #fff;
+  animation: pop 0.3s;
+}
+
+.ring {
+  fill: none;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-box: fill-box;
+  transform-origin: center;
+  stroke-dasharray: 100;
+  animation: draw 0.4s ease-out;
+}
+
+.miss {
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
+  paint-order: stroke;
+  animation: fade 0.8s forwards;
+}
+
+.miss + .miss {
+  stroke: var(--red);
+}
+
+.lens {
+  fill: none;
+  stroke: #ff2e4d;
+  stroke-width: 5;
+  stroke-dasharray: 10 8;
+  animation: blink 0.8s ease-in-out infinite alternate;
+}
+
+/* ---------- 過關 ---------- */
+
+.win {
+  margin: auto;
+  width: min(92vw, 380px);
+  padding: 22px;
+  border: var(--line);
+  border-radius: 24px;
+  background: #fff;
+  color: inherit;
+  text-align: center;
+}
+
+.win[open] {
+  animation: pop 0.35s;
+}
+
+.win::backdrop {
+  background: rgb(29 43 83 / 0.55);
+}
+
+.win p {
+  text-wrap: balance;
+}
+
+.win h2 {
+  font-size: 32px;
+  font-weight: 400;
+}
+
+.win .btn {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.win .main {
+  margin-top: 16px;
+  background: var(--green);
+  font-size: 22px;
+}
+
+.win-stars {
+  display: flex;
+  justify-content: center;
+}
+
+.win-stars svg {
+  width: 76px;
+  height: 76px;
+}
+
+.win-stars .on {
+  animation: pop 0.45s backwards;
+}
+
+.win-stars :nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.win-stars :nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@media (max-height: 420px) {
+  .win {
+    padding: 12px 20px;
+  }
+
+  .win-stars svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .win h2 {
+    font-size: 24px;
+  }
+
+  .win .btn {
+    margin-top: 6px;
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes fade {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  .win[open] {
+    transition: none !important;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+
+  .slots i.on,
+  .say span,
+  .ring,
+  .lens,
+  .win[open],
+  .win-stars .on {
+    animation: none;
+  }
+}

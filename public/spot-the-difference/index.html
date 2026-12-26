@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#FFD23F" />
+    <meta name="description" content="兩張圖，找找看哪裡不一樣！" />
+    <title>哪裡不一樣？</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23FFD23F'/><g fill='none' stroke='%231D2B53' stroke-width='4' stroke-linecap='round'><circle cx='14' cy='14' r='7.5' fill='%23fff'/><path d='M20 20l6 6'/></g></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="menu" class="menu">
+      <header class="hero">
+        <h1>哪裡不一樣？</h1>
+        <p>選一張圖，點出兩張圖不一樣的地方。</p>
+        <div class="levels" role="group" aria-label="難度">
+          <button type="button" data-count="5">簡單<span>找 5 個</span></button>
+          <button type="button" data-count="8">挑戰<span>找 8 個</span></button>
+        </div>
+      </header>
+      <div id="cards" class="cards"></div>
+    </main>
+
+    <main id="game" class="game" hidden>
+      <header class="bar">
+        <button type="button" id="back" class="btn icon" aria-label="回到選圖">
+          <svg viewBox="0 0 24 24"><path d="M14.5 5l-7 7 7 7" /></svg>
+        </button>
+        <div id="slots" class="slots" role="status"></div>
+        <time id="clock" class="clock">0:00</time>
+        <button type="button" id="mute" class="btn icon"></button>
+        <button type="button" id="hint" class="btn hint">
+          <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" /><path d="M14.5 14.5L20 20" /></svg>
+          <span>提示</span><b id="hintLeft"></b>
+        </button>
+      </header>
+      <div class="stage">
+        <div class="pair">
+          <svg class="pic" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="第一張圖"></svg>
+          <svg class="pic" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="第二張圖"></svg>
+        </div>
+      </div>
+      <p id="say" class="say" role="status"></p>
+    </main>
+
+    <dialog id="win" class="win">
+      <div id="winStars" class="win-stars"></div>
+      <h2>全部找到了！</h2>
+      <p id="winText"></p>
+      <button type="button" id="next" class="btn main">下一張圖</button>
+      <button type="button" id="again" class="btn">再玩一次（會換題目）</button>
+      <button type="button" id="home" class="btn">回到選圖</button>
+    </dialog>
+
+    <noscript>這個遊戲需要開啟 JavaScript 才能玩。</noscript>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
